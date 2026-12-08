@@ -1,0 +1,12 @@
+services:
+  tm4by:
+    image: ${TM4BY_IMAGE:-ghcr.io/svlic/tm4by:latest}
+    build: .
+    init: true
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - tm4by-data:/app/data
+    stop_grace_period: 60s
+volumes:
+  tm4by-data:
