@@ -16,6 +16,7 @@ from .storage import Store, encode
 log = logging.getLogger(__name__)
 NUMBER = re.compile(r"(?<!\d)[0-9]{6,7}(?!\d)")
 CAPTION_PREFIX = "text:sha256:"
+CAPTION_SPACING = re.compile(r"[\s\u00ad\u200b\u2060\ufeff]+")
 
 
 class Gateway(Protocol):
@@ -29,9 +30,8 @@ class CaptionRule:
     """Extract the first text between a start and an end pattern.
 
     The patterns use Python regular-expression syntax. The extracted value is
-    NFC-normalized and stripped; surrounding caption text is ignored. An empty
-    extraction is treated as no value, so whitespace-only matches do not create
-    duplicate keys.
+    stripped of spacing throughout before NFC normalization. Empty matches
+    do not create duplicate keys.
     """
 
     start: re.Pattern[str]
@@ -51,8 +51,8 @@ class CaptionRule:
         closing = self.end.search(text, opening.end())
         if closing is None:
             return None
-        value = unicodedata.normalize("NFC", text[opening.end() : closing.start()]).strip()
-        return value or None
+        value = CAPTION_SPACING.sub("", text[opening.end() : closing.start()])
+        return unicodedata.normalize("NFC", value) or None
 
     def key(self, text: str) -> str | None:
         value = self.extract(text)

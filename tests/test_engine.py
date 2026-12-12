@@ -515,21 +515,29 @@ def test_caption_rule_uses_first_start_then_first_end_and_normalizes():
     assert rule.extract("no markers") is None
     assert rule.extract("[   ]") is None
     assert rule.extract("[\u0065\u0301]") == "\u00e9"
-    assert rule.extract("[line1\r\nline2]") == "line1\nline2"
+    assert rule.extract("[line1\r\nline2]") == "line1line2"
     regex = CaptionRule.from_patterns(r"<<\s*", r"\s*>>")
     assert regex.extract("<<  title  >>") == "title"
     labels = CaptionRule.from_patterns("标题：", "作者：")
-    assert labels.extract("标题：\n正文第一行\n正文第二行\n作者：某人") == "正文第一行\n正文第二行"
+    assert labels.extract("标题：\n正文第一行\n正文第二行\n作者：某人") == "正文第一行正文第二行"
     assert rule.key(" [ same ] ") == rule.key("[same]")
     assert rule.key("[same]").startswith("text:sha256:")
     assert rule.key("[same]") != rule.key("[other]")
+
+
+def test_caption_key_ignores_spacing_before_normalization():
+    rule = CaptionRule.from_patterns(r"\[", r"\]")
+    spacing = " \t\r\n\u3000\xa0\u00ad\u200b\u2060\ufeff"
+    assert rule.key(f"[{spacing}]") is None
+    assert rule.key(f"[甲{spacing}乙e \u0301]") == rule.key("[甲乙é]")
+    assert rule.key("[甲，乙]") != rule.key("[甲乙]")
 
 
 async def test_caption_text_duplicate_routes_to_repeat_without_media_hit(system):
     store, gateway, engine = system
     engine.caption_rule = CaptionRule.from_patterns("【", "】")
     first = await add(system, "111111", ["A"], text="111111 【 Shared Story 】 note")
-    second = await add(system, "222222", ["B"], text="222222 【Shared Story】 other")
+    second = await add(system, "222222", ["B"], text="222222 【Sha\r\nredSto\u200bry】 other")
     assert routes(store) == ["oneshot", "repeat"]
     assert gateway.forwards("oneshot")[0]["message_ids"] == first["message_ids"]
     assert gateway.forwards("repeat")[0]["message_ids"] == second["message_ids"]

@@ -16,7 +16,7 @@ Python 3.11+ / Telethon 用户账号 / SQLite WAL。为兼容原项目部署，�
 - 图片（包括 document 发送、MIME 标注错误但能解码的图片）使用 **64 位 pHash 精确相等**；视频使用文件内容 SHA-256。
   Hash 键包含类型和算法，不使用图片相似度阈值或新增二次校验；纯色图片排除明确延期。
 - 可选 caption 文字去重：配置 `T4BY_CAPTION_START` / `T4BY_CAPTION_END`（Python 正则）。
-  对合并后的整组文本，先找第一个 start，再找其后的第一个 end，取两者之间的文字；做 NFC 规范化并去掉首尾空白。
+  对合并后的整组文本，先找第一个 start，再找其后的第一个 end，取两者之间的文字；去掉所有空白及零宽空格等排版字符，再做 NFC 规范化。
   缺少任一 pattern、找不到 start/end 或提取结果为空时，本条记录不产生文字键。
   提取出的文字生成 `text:sha256:<摘要>` 键，和媒体 Hash 一样写入成功历史，参与 **DOWN > UP > REPEAT > ONESHOT** 判断、
   人工操作扩散和 UP 连通集合。模式由使用方提供；范围过宽会产生预期内的误命中。
@@ -162,7 +162,7 @@ ruff format --check .
 
 | 边界 | 当前实现 |
 | --- | --- |
-| caption 提取 | 使用 Python 正则（不隐式加 flags）；取第一个 start 及其后的第一个 end；NFC 规范化并去掉首尾空白；空结果不建键 |
+| caption 提取 | 使用 Python 正则（不隐式加 flags）；取第一个 start 及其后的第一个 end；去掉所有空白及零宽空格等排版字符后做 NFC 规范化；空结果不建键 |
 | caption 去重范围 | 文字键与媒体 Hash 一样参与 DOWN/UP/REPEAT 路由、人工扩散和 UP 连通；不是仅记录提示 |
 | caption 配置 | start/end 必须同时设置；非法正则在启动时报错；两者都不设置则完全关闭文字去重 |
 | 多个 UP | 每个 UP 频道独立聚合；人工转发只作用于目标 UP；FROM 命中多个 UP 时按配置顺序加入第一个；一条记录只属于一个 UP |
