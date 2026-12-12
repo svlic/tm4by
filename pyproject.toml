@@ -7,7 +7,13 @@ name = "tp4by"
 version = "0.1.0"
 description = "Telegram media archiver with caption text dedupe and multiple UP directories"
 requires-python = ">=3.11"
-dependencies = ["Telethon>=1.36,<2", "Pillow>=10,<13", "ImageHash>=4.3,<5"]
+dependencies = [
+    "Telethon>=1.36,<2",
+    "Pillow>=10,<13",
+    "ImageHash>=4.3,<5",
+    # NumPy 2.4 requires x86-64-v2, which older CPUs and some VMs lack.
+    "numpy<2.4; platform_machine == 'x86_64'",
+]
 
 [project.optional-dependencies]
 test = ["pytest>=8,<9", "pytest-asyncio>=0.23,<1", "ruff>=0.6,<1"]
